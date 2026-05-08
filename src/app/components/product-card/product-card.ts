@@ -1,11 +1,11 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, NgClass } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { Product } from '../../models/products';
 
 @Component({
   selector: 'app-product-card',
-  imports: [CurrencyPipe, MatIcon],
+  imports: [CurrencyPipe, MatIcon, NgClass],
   template: `
     <article
       class="group flex h-full flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
@@ -20,11 +20,11 @@ import { Product } from '../../models/products';
 
         <button
           type="button"
-          class="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-zinc-700 shadow-sm transition hover:bg-rose-50 hover:text-rose-600"
-          aria-label="Add to favourites"
+          class="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white/95 shadow-sm transition hover:bg-amber-50"
+          [ngClass]="isFavourite() ? 'text-amber-500' : 'text-zinc-700'"
           (click)="addToFavourite.emit(product())"
         >
-          <mat-icon>favorite</mat-icon>
+          <mat-icon>{{ isFavourite() ? 'favorite' : 'favorite_border' }}</mat-icon>
         </button>
       </div>
 
@@ -56,14 +56,40 @@ import { Product } from '../../models/products';
           <span>{{ product().stock }} in stock</span>
         </div>
 
-        <button
-          type="button"
-          class="mt-1 flex h-11 items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800"
-          (click)="addToCart.emit(product())"
-        >
-          <mat-icon>shopping_cart</mat-icon>
-          Add to cart
-        </button>
+        @if (cartQuantity() === 0) {
+          <button
+            type="button"
+            class="mt-1 flex h-11 items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800"
+            (click)="addToCart.emit(product())"
+          >
+            <mat-icon>shopping_cart</mat-icon>
+            Add to cart
+          </button>
+        } @else {
+          <div class="mt-1 flex h-11 items-center rounded-md border border-zinc-300 bg-white">
+            <button
+              type="button"
+              class="grid h-11 w-12 place-items-center rounded-md bg-black text-zinc-100 transition hover:bg-zinc-700"
+              aria-label="Decrease quantity"
+              (click)="decreaseCart.emit(product())"
+            >
+              <mat-icon>remove</mat-icon>
+            </button>
+
+            <span class="grid h-11 flex-1 place-items-center text-sm font-bold text-zinc-950">
+              {{ cartQuantity() }}
+            </span>
+
+            <button
+              type="button"
+              class="grid h-11 w-12 place-items-center rounded-md bg-black text-zinc-100 transition hover:bg-zinc-700"
+              aria-label="Increase quantity"
+              (click)="addToCart.emit(product())"
+            >
+              <mat-icon>add</mat-icon>
+            </button>
+          </div>
+        }
       </div>
     </article>
   `,
@@ -71,6 +97,9 @@ import { Product } from '../../models/products';
 })
 export class ProductCard {
   product = input.required<Product>();
+  isFavourite = input(false);
+  cartQuantity = input(0);
   addToCart = output<Product>();
+  decreaseCart = output<Product>();
   addToFavourite = output<Product>();
 }

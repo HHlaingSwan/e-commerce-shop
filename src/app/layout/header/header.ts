@@ -1,19 +1,30 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
 import { HeaderAction } from '../header-action/header-action';
+import { EcommerceStore } from '../../store/ecommerce-store';
 
 @Component({
   selector: 'app-header',
-  imports: [MatToolbarModule, HeaderAction],
+  imports: [MatToolbarModule, MatIconModule, MatButtonModule, HeaderAction],
   template: `
-    <mat-toolbar class=" h-16 w-full p-6 shadow">
-      <div class="max-w-300 mx-auto w-full flex items-center justify-between">
-        <span class="text-black text-2xl font-bold ">My Store</span>
+    <mat-toolbar class="h-20 w-full px-4 shadow">
+      <div class="w-full max-w-300 mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <button mat-icon-button (click)="store.toggleSidebar()">
+            <mat-icon>menu</mat-icon>
+          </button>
+          <span class="text-black text-xl font-bold">My Store</span>
+        </div>
+
         <app-header-action />
       </div>
     </mat-toolbar>
   `,
   styles: ``,
 })
-export class Header {}
+export class Header {
+  store = inject(EcommerceStore);
+}

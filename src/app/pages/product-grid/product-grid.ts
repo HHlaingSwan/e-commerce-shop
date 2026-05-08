@@ -1,42 +1,36 @@
-import { TitleCasePipe } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
+import { NgClass, TitleCasePipe } from '@angular/common';
+import { Component, HostListener, inject, signal } from '@angular/core';
+import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { demoProducts, Product } from '../../models/products';
 import { ProductCard } from '../../components/product-card/product-card';
-import { MatNavList } from '@angular/material/list';
-import { RouterLink } from '@angular/router';
+import { EcommerceStore } from '../../store/ecommerce-store';
 
 @Component({
   selector: 'app-product-grid',
-  imports: [MatSidenavModule, ProductCard, TitleCasePipe, MatNavList, RouterLink],
+  imports: [MatSidenavModule, MatListModule, ProductCard, TitleCasePipe, NgClass],
   template: `
-    <mat-sidenav-container class="h-[calc(100vh-4rem)] w-full bg-zinc-50">
+    <mat-sidenav-container class="h-full w-full bg-zinc-50">
       <mat-sidenav
-        mode="side"
-        opened
-        class="w-1/4 border-r border-zinc-200 bg-white p-6"
-        mode="side"
-        opened="true"
+        [mode]="isSmallScreen() ? 'over' : 'side'"
+        [opened]="isSmallScreen() ? false : store.sidebarOpen()"
+        class="lg:w-2/9! w-full  border-r border-zinc-200 bg-white p-6"
       >
         <div class="mb-6">
           <h2 class="text-2xl font-bold text-zinc-950">Categories</h2>
-          <p class="mt-1 text-sm text-zinc-500">{{ filteredProducts().length }} products</p>
         </div>
 
         <mat-nav-list class="flex flex-col gap-2">
-          @for (category of categories(); track category) {
+          @for (categoryName of store.categories(); track categoryName) {
             <button
-              [routerLink]="['/products', category]"
               type="button"
-              class="flex h-11 cursor-pointer w-full items-center justify-between rounded-md px-3 text-left text-sm font-medium transition"
-              [class.bg-zinc-950]="selectedCategory() === category"
-              [class.text-white]="selectedCategory() === category"
-              [class.text-zinc-700]="selectedCategory() !== category"
-              [class.hover:bg-zinc-100]="selectedCategory() !== category"
-              (click)="selectCategory(category)"
+              class="flex h-12 cursor-pointer w-full items-center justify-between rounded-md px-3 text-left text-sm font-medium transition"
+              [class.bg-zinc-950]="store.category() === categoryName"
+              [class.text-white]="store.category() === categoryName"
+              [class.text-zinc-700]="store.category() !== categoryName"
+              [class.hover:bg-zinc-100]="store.category() !== categoryName"
+              (click)="store.setCategory(categoryName)"
             >
-              <span>{{ category | titlecase }}</span>
-              <span>{{ categoryCount(category) }}</span>
+              <span>{{ categoryName | titlecase }}</span>
             </button>
           }
         </mat-nav-list>
@@ -45,15 +39,29 @@ import { RouterLink } from '@angular/router';
       <mat-sidenav-content class="bg-gray-100 h-full ">
         <section class="p-6">
           <div class="mb-6">
-            <p class="text-sm font-semibold uppercase text-teal-700">
-              {{ selectedCategory() | titlecase }}
+            <h1 class="text-3xl font-bold text-zinc-950">{{ store.category() | titlecase }}</h1>
+            <p class="text-sm font-semibold  text-teal-700">
+              {{
+                store.category() === 'all'
+                  ? 'All Products'
+                  : store.filteredProducts().length + ' Products'
+              }}
             </p>
-            <h1 class="text-3xl font-bold text-zinc-950">Products</h1>
           </div>
 
-          <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            @for (product of filteredProducts(); track product.id) {
-              <app-product-card [product]="product" />
+          <div
+            class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
+            [ngClass]="store.sidebarOpen() ? 'xl:grid-cols-3' : 'xl:grid-cols-4'"
+          >
+            @for (product of store.filteredProducts(); track product.id) {
+              <app-product-card
+                [product]="product"
+                [isFavourite]="store.isFavourite(product.id)"
+                [cartQuantity]="store.getCartQuantity(product.id)"
+                (addToFavourite)="store.toggleFav($event)"
+                (addToCart)="store.addToCart($event)"
+                (decreaseCart)="store.decreaseCartItem($event.id)"
+              />
             }
           </div>
         </section>
@@ -63,33 +71,11 @@ import { RouterLink } from '@angular/router';
   styles: '',
 })
 export class ProductGrid {
-  products = signal<Product[]>(demoProducts);
-  selectedCategory = signal('all');
+  store = inject(EcommerceStore);
+  isSmallScreen = signal(window.innerWidth < 1024);
 
-  categories = computed(() => [
-    'all',
-    ...new Set(this.products().map((product) => product.category.toLowerCase())),
-  ]);
-
-  filteredProducts = computed(() => {
-    if (this.selectedCategory() === 'all') {
-      return this.products();
-    }
-
-    return this.products().filter(
-      (product) => product.category.toLowerCase() === this.selectedCategory(),
-    );
-  });
-
-  selectCategory(category: string) {
-    this.selectedCategory.set(category);
-  }
-
-  categoryCount(category: string) {
-    if (category === 'all') {
-      return this.products().length;
-    }
-
-    return this.products().filter((product) => product.category.toLowerCase() === category).length;
+  @HostListener('window:resize')
+  onResize() {
+    this.isSmallScreen.set(window.innerWidth < 1024);
   }
 }

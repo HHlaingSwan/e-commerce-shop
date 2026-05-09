@@ -18,14 +18,25 @@ export const EcommerceStore = signalStore(
     favourite: [] as Product[],
     cartItems: [] as CartItem[],
     sidebarOpen: true,
+    selectedProductId: '' as string,
   }),
 
-  withComputed(({ products, category, favourite, cartItems }) => ({
+  withComputed(({ products, category, favourite, cartItems, selectedProductId }) => ({
     filteredProducts: computed(() => {
       if (category() === 'all') return products();
 
       return products().filter((product) => product.category.toLowerCase() === category());
     }),
+    selectedProductId,
+    selectedProduct: computed(() => 
+      products().find((product) => product.id === selectedProductId())
+    ),
+    selectedProductCartQuantity: computed(() => 
+      cartItems().find((item) => item.id === selectedProductId())?.quantity ?? 0
+    ),
+    selectedProductIsFavourite: computed(() => 
+      favourite().some((fav) => fav.id === selectedProductId())
+    ),
     favProductCount: computed(() => favourite().length),
     cartItemCount: computed(() =>
       cartItems().reduce((total: number, item: CartItem) => total + item.quantity, 0),
@@ -39,10 +50,13 @@ export const EcommerceStore = signalStore(
     ]),
   })),
 
-  withMethods(({ favourite, cartItems, sidebarOpen, ...store }) => {
+  withMethods(({ favourite, cartItems, sidebarOpen, products, selectedProductId, ...store }) => {
     const toaster = inject(Toaster);
 
     return {
+      setSelectedProductId(productId: string) {
+        patchState(store, { selectedProductId: productId });
+      },
       toggleSidebar() {
         patchState(store, { sidebarOpen: !sidebarOpen() });
       },
@@ -54,6 +68,9 @@ export const EcommerceStore = signalStore(
       },
       getCartQuantity(productId: string) {
         return cartItems().find((item: CartItem) => item.id === productId)?.quantity ?? 0;
+      },
+      getProductById(productId: string) {
+        return products().find((product: Product) => product.id === productId);
       },
       toggleFav(product: Product) {
         const alreadyExists = favourite().some(

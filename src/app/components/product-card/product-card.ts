@@ -1,22 +1,30 @@
 import { CurrencyPipe, NgClass } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { Product } from '../../models/products';
+import { EcommerceStore } from '../../store/ecommerce-store';
 
 @Component({
   selector: 'app-product-card',
-  imports: [CurrencyPipe, MatIcon, NgClass],
+  imports: [CurrencyPipe, MatIcon, NgClass, RouterLink],
   template: `
     <article
       class="group flex h-full flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
     >
       <div class="relative aspect-4/3 overflow-hidden bg-zinc-100">
-        <img
-          class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          [src]="product().image"
-          [alt]="product().name"
-          loading="lazy"
-        />
+        <a
+          [routerLink]="['/product', product().id]"
+          (click)="store.setSelectedProductId(product().id)"
+          class="block h-full w-full"
+        >
+          <img
+            class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            [src]="product().image"
+            [alt]="product().name"
+            loading="lazy"
+          />
+        </a>
 
         <button
           type="button"
@@ -28,7 +36,11 @@ import { Product } from '../../models/products';
         </button>
       </div>
 
-      <div class="flex flex-1 flex-col gap-3 p-4">
+      <div
+        [routerLink]="['/product', product().id]"
+        (click)="store.setSelectedProductId(product().id)"
+        class="flex cursor-pointer flex-1 flex-col gap-3 p-4"
+      >
         <div class="flex items-start justify-between gap-3">
           <div>
             <p class="text-xs font-semibold uppercase text-teal-700">
@@ -96,6 +108,7 @@ import { Product } from '../../models/products';
   styles: '',
 })
 export class ProductCard {
+  store = inject(EcommerceStore);
   product = input.required<Product>();
   isFavourite = input(false);
   cartQuantity = input(0);
